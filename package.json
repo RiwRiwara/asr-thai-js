@@ -1,0 +1,25 @@
+{
+  "name": "asr-thai-js",
+  "version": "0.1.0",
+  "description": "Thai speech-to-text for the browser (WASM) and Node, with subtitles (SRT/VTT): Typhoon ASR Edge and Paxa PoopeyASR-50M on ONNX Runtime, in JavaScript",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "Awirut",
+  "keywords": ["asr", "thai", "speech-to-text", "speech-recognition", "stt", "subtitles", "srt", "browser", "wasm", "onnxruntime-web", "typhoon", "cli", "nodejs"],
+  "bin": { "asr-thai-js": "bin/asr-thai-js.mjs" },
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./browser": { "types": "./src/browser.d.ts", "default": "./src/browser.js" },
+    "./node": { "types": "./src/node.d.ts", "default": "./src/node.js" },
+    "./models/*": "./models/*",
+    "./package.json": "./package.json"
+  },
+  "types": "./src/index.d.ts",
+  "files": ["src", "bin", "models", "NOTICE", "CHANGELOG.md"],
+  "sideEffects": false,
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node test/node.mjs" },
+  "peerDependencies": { "onnxruntime-web": "^1.31.1", "onnxruntime-node": "^1.31.1" },
+  "peerDependenciesMeta": { "onnxruntime-node": { "optional": true } },
+  "devDependencies": { "onnxruntime-web": "^1.31.1", "onnxruntime-node": "^1.31.1" }
+}

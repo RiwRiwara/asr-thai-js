@@ -1,0 +1,17 @@
+Copyright 2026 Awirut
+
+asr-thai-js: JavaScript code (src/, bin/) licensed under the Apache License, Version 2.0 (LICENSE).
+Unofficial: not affiliated with or endorsed by SCB 10X (Typhoon) or Paxa Labs.
+
+models/typhoon-asr-edge/ holds an ONNX conversion (CTC head, int4 weight-only + int8 convolutions) of
+  Typhoon ASR Edge (SCB 10X / Typhoon), https://huggingface.co/typhoon-ai
+  Licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).
+  The converted files are an adaptation and are shared under the same CC BY-SA 4.0 licence.
+
+The "paxa" and "paxa-int4" model names load the ONNX graphs of
+  Paxa PoopeyASR-50M (Paxa Labs), https://huggingface.co/paxalabs/paxa-poopeyasr-50m
+  Weights: CC BY-SA 4.0 (credit "Paxa PoopeyASR by Paxa Labs"); infer.py: Apache-2.0.
+  Those weights are NOT part of this package. They are gated on Hugging Face: accept their terms, then convert
+  or obtain the files yourself and pass modelDir / modelBaseUrl.
+
+Runtime: onnxruntime-web / onnxruntime-node (MIT, Microsoft), installed from npm by the user.
