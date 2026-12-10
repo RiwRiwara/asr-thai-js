@@ -3,9 +3,9 @@
 **Thai speech-to-text in JavaScript — in the browser (WebAssembly) and in Node, with subtitles.**<br>
 **Paxa PoopeyASR-50M** (default, most accurate here) and Typhoon ASR Edge (small, ships in the package) on ONNX Runtime · no server, no API key · audio never leaves the device
 
-[ภาษาไทย](#ภาษาไทย)
+**[Try the live demo](https://huggingface.co/spaces/Riwara26/asr-thai-js-demo)** (runs in your browser, nothing is uploaded) · [ภาษาไทย](#ภาษาไทย)
 
-> Unofficial: not affiliated with SCB 10X (Typhoon) or Paxa Labs. Status: 0.1.2, tested in Node; the browser entry is not yet tested in a browser.
+> Unofficial: not affiliated with SCB 10X (Typhoon) or Paxa Labs. Status: 0.1.2, tested in Node and in headless Chrome (Paxa and Typhoon); not yet tested on iOS Safari.
 
 ## Models
 
