@@ -1,7 +1,7 @@
 // Browser entry: onnxruntime-web (WASM), model files cached with the Cache API. Works on the main thread or in a Web Worker.
 //
 //   import { createThaiASR } from "asr-thai-js/browser";
-//   const asr = await createThaiASR({ model: "typhoon-mini", modelBaseUrl: "/models/" });
+//   const asr = await createThaiASR({ modelBaseUrl: "/models/" });   // Paxa int8; typhoon-mini if the Paxa files are not there
 //   const { text, tokens } = await asr.transcribe(pcm16k);          // Float32Array, 16 kHz mono
 import { MODELS, loadModel, to16k } from "./core.js";
 export * from "./core.js";
@@ -14,14 +14,14 @@ export function isAppleMobile() {
 
 /**
  * @param {object} [o]
- * @param {keyof MODELS} [o.model]  "typhoon-mini" (default), "typhoon-lite", "paxa", "paxa-int4"
+ * @param {keyof MODELS} [o.model]  "paxa" (default), "paxa-int4", "typhoon-mini", "typhoon-lite". If none is named and the Paxa files cannot be loaded, "typhoon-mini" is used
  * @param {string} [o.modelBaseUrl]  URL of the folder that holds the model folders. Default "models/".
  * @param {number} [o.threads]  WASM threads; used only when the page is cross-origin isolated. Default min(4, cores), 1 on iOS.
  * @param {string|false} [o.cacheName]  Cache API bucket for the model files; false to skip caching.
  * @param {(loaded:number, total:number, file:string)=>void} [o.onProgress]  download progress per file
  */
 export async function createThaiASR({
-  model = "typhoon-mini", modelBaseUrl = "models/",
+  model, modelBaseUrl = "models/",
   threads = isAppleMobile() ? 1 : Math.min(4, globalThis.navigator?.hardwareConcurrency || 1),
   cacheName = "asr-thai-js-models", onProgress,
 } = {}) {
@@ -47,8 +47,14 @@ export async function createThaiASR({
     }
     return new Uint8Array(await res.arrayBuffer());
   };
-  const asr = await loadModel(model, { ort, loadFile });
-  asr.model = model;
+  let used = model ?? "paxa", asr;
+  try { asr = await loadModel(used, { ort, loadFile }); }
+  catch (e) {
+    if (model !== undefined) throw e;
+    console.warn(`asr-thai-js: Paxa model not available at ${base} (${e.message}); using typhoon-mini.`);
+    used = "typhoon-mini"; asr = await loadModel(used, { ort, loadFile });
+  }
+  asr.model = used;
   return asr;
 }
 

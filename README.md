@@ -1,24 +1,29 @@
 # asr-thai-js
 
 **Thai speech-to-text in JavaScript — in the browser (WebAssembly) and in Node, with subtitles.**<br>
-Typhoon ASR Edge and Paxa PoopeyASR-50M on ONNX Runtime · no server, no API key · audio never leaves the device
+**Paxa PoopeyASR-50M** (default, most accurate here) and Typhoon ASR Edge (small, ships in the package) on ONNX Runtime · no server, no API key · audio never leaves the device
 
 [ภาษาไทย](#ภาษาไทย)
 
-> Unofficial: not affiliated with SCB 10X (Typhoon) or Paxa Labs. Status: 0.1.0, tested in Node; the browser entry is not yet tested in a browser.
+> Unofficial: not affiliated with SCB 10X (Typhoon) or Paxa Labs. Status: 0.1.1, tested in Node; the browser entry is not yet tested in a browser.
 
 ## Models
 
 | Name | Model | Size | In the package |
 |---|---|---|---|
-| `typhoon-mini` (default) | Typhoon ASR Edge, int4 | 21 MB | yes |
-| `typhoon-lite` | Typhoon ASR Edge, int8 | 33 MB | no |
-| `paxa` | Paxa PoopeyASR-50M, int8 | 58 MB | no |
+| **`paxa` (default)** | **Paxa PoopeyASR-50M, int8** | 58 MB | no (download, see below) |
 | `paxa-int4` | Paxa PoopeyASR-50M, int4 | 39 MB | no |
+| `typhoon-mini` | Typhoon ASR Edge, int4 | 21 MB | yes (fallback) |
+| `typhoon-lite` | Typhoon ASR Edge, int8 | 33 MB | no |
 
-On 458 synthetic Thai banking clips (optimistic: clean speech) Paxa int8 read slightly more intents correctly than
-Typhoon. `paxa-int4` is smaller but misses more proper nouns; test on your own audio before choosing.
-Paxa's weights are gated on Hugging Face and are **not** shipped here — see [NOTICE](NOTICE).
+**Why Paxa first:** on 458 synthetic Thai banking clips (optimistic: clean speech) Paxa int8 read more intents correctly than
+Typhoon (90.0 vs 88.6 with the same NLU), and it spells proper nouns better (e.g. "บิล" where Typhoon-mini wrote "บิน").
+Syllable times are 20 ms. `paxa-int4` is smaller but misses more proper nouns; test on your own audio before choosing.
+
+**Getting Paxa:** its weights are gated on Hugging Face (accept Paxa Labs' terms there), so they are **not** shipped here — see [NOTICE](NOTICE).
+Put the converted folder `paxa-poopeyasr-50m/` (`paxa.frames.onnx`, `paxa.read.onnx`, `paxa.json`) in `~/.cache/asr-thai-js/models/`,
+or anywhere and point `ASR_THAI_MODEL_DIR` (Node) / `modelBaseUrl` (browser) at its parent. Until it is found the default falls back to
+`typhoon-mini` with a note on stderr; asking for `model: "paxa"` by name throws instead.
 
 ## Node and command line
 
@@ -34,15 +39,15 @@ WAV is read directly; mp3, m4a, ogg, mp4… need [ffmpeg](https://ffmpeg.org/) i
 ```js
 import { createThaiASR, readAudioFile, toSrt } from "asr-thai-js/node";
 
-const asr = await createThaiASR();                         // typhoon-mini ships with the package
+const asr = await createThaiASR();                         // Paxa int8 if found, else typhoon-mini (shipped)
 const result = await asr.transcribe(await readAudioFile("clip.wav"));
 result.text;     // "เช็คข้อมูลบัตรเครดิตทั้งหมดของฉัน"
 result.tokens;   // [{ text, start, end }] in seconds: sub-words (Typhoon) or syllables (Paxa)
 toSrt(result);   // SubRip subtitles; toVtt() for WebVTT
 ```
 
-Other models: `createThaiASR({ model: "paxa", modelDir: "./models" })` where `./models` holds a `paxa-poopeyasr-50m/`
-folder (`paxa.frames.onnx`, `paxa.read.onnx`, `paxa.json`). `--model paxa --model-dir ./models` on the command line.
+Choose a model: `createThaiASR({ model: "paxa-int4", modelDir: "./models" })` where `./models` holds the model folder(s).
+`--model paxa-int4 --model-dir ./models` on the command line.
 
 ## Browser
 
@@ -50,12 +55,12 @@ folder (`paxa.frames.onnx`, `paxa.read.onnx`, `paxa.json`). `--model paxa --mode
 npm install asr-thai-js onnxruntime-web
 ```
 
-Serve the model folders from your site (copy `node_modules/asr-thai-js/models/` to `public/models/`), then:
+Serve the model folders from your site (copy `node_modules/asr-thai-js/models/` and your `paxa-poopeyasr-50m/` to `public/models/`), then:
 
 ```js
 import { createThaiASR, readAudioBlob } from "asr-thai-js/browser";
 
-const asr = await createThaiASR({ model: "typhoon-mini", modelBaseUrl: "/models/" });
+const asr = await createThaiASR({ modelBaseUrl: "/models/" });      // Paxa int8; typhoon-mini if its files are not served
 const { text } = await asr.transcribe(await readAudioBlob(file));   // file: any audio the browser can decode
 ```
 
@@ -94,6 +99,7 @@ npx asr-thai-js clip.wav                  # ได้ข้อความ
 npx asr-thai-js talk.wav --srt -o ./subs  # ได้ไฟล์ซับ
 ```
 
-- ในแพ็กเกจมีโมเดล Typhoon ASR Edge ขนาดเล็ก (21 MB) ส่วน Typhoon กลาง และ Paxa ต้องดาวน์โหลดเองแล้วชี้ด้วย `modelDir` / `modelBaseUrl` (น้ำหนักของ Paxa ถูกจำกัดการเข้าถึงบน Hugging Face จึงไม่แจกในแพ็กเกจ)
+- โมเดลเริ่มต้นคือ **Paxa PoopeyASR-50M (int8, 58 MB)** แม่นที่สุดในชุดทดสอบของเรา แต่น้ำหนักของ Paxa ถูกจำกัดการเข้าถึงบน Hugging Face จึงไม่แจกในแพ็กเกจ ต้องดาวน์โหลดเองแล้วใส่ใน `~/.cache/asr-thai-js/models/` หรือชี้ด้วย `ASR_THAI_MODEL_DIR` / `modelDir` / `modelBaseUrl`
+- ถ้ายังไม่มีไฟล์ Paxa ระบบจะใช้ Typhoon ASR Edge ขนาดเล็ก (21 MB ที่มากับแพ็กเกจ) แทน และแจ้งเตือนใน stderr
 - ไฟล์ WAV อ่านได้ทันที ไฟล์ mp3, m4a และอื่นๆ ต้องติดตั้ง ffmpeg
 - โมเดลเป็น CC BY-SA 4.0 ต้องให้เครดิตและแชร์ต่อภายใต้ไลเซนส์เดียวกัน (ดู NOTICE)

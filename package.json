@@ -1,6 +1,6 @@
 {
   "name": "asr-thai-js",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Thai speech-to-text for the browser (WASM) and Node, with subtitles (SRT/VTT): Typhoon ASR Edge and Paxa PoopeyASR-50M on ONNX Runtime, in JavaScript",
   "type": "module",
   "license": "Apache-2.0",

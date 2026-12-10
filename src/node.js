@@ -1,7 +1,7 @@
 // Node entry: onnxruntime-node when installed, else onnxruntime-web's WASM build; reads models from a folder.
 //
 //   import { createThaiASR, readAudioFile } from "asr-thai-js/node";
-//   const asr = await createThaiASR();                               // Typhoon mini ships with the package
+//   const asr = await createThaiASR();                               // Paxa int8 when its folder is found, else Typhoon mini (shipped)
 //   const { text } = await asr.transcribe(await readAudioFile("clip.wav"));
 import fs from "node:fs";
 import path from "node:path";
@@ -14,14 +14,27 @@ export * from "./core.js";
 /** Folder with the model files shipped with this package (Typhoon ASR Edge, small). */
 export const MODEL_DIR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "models");
 
+/** Where model folders are looked for by default: $ASR_THAI_MODEL_DIR, ~/.cache/asr-thai-js/models, then this package's models/. */
+export const defaultModelDirs = () => [process.env.ASR_THAI_MODEL_DIR, path.join(os.homedir(), ".cache", "asr-thai-js", "models"), MODEL_DIR].filter(Boolean);
+
 /**
  * @param {object} [o]
- * @param {keyof MODELS} [o.model]  default "typhoon-mini"; the others need their folder in `modelDir`
- * @param {string} [o.modelDir]  folder that holds the model folders (default: this package's models/)
+ * @param {keyof MODELS} [o.model]  default "paxa" (Paxa PoopeyASR-50M, int8). Paxa is not shipped: when it is not found and no
+ *   model was asked for by name, "typhoon-mini" (shipped) is used and a note goes to stderr.
+ * @param {string | string[]} [o.modelDir]  folder(s) that hold the model folders (default: see defaultModelDirs())
  * @param {number} [o.threads]  CPU threads (default: cores, at most 8)
  * @param {object} [o.ort]  an ONNX Runtime module to use instead of onnxruntime-node / onnxruntime-web
  */
-export async function createThaiASR({ model = "typhoon-mini", modelDir = MODEL_DIR, threads, ort } = {}) {
+export async function createThaiASR({ model, modelDir, threads, ort } = {}) {
+  const dirs = [].concat(modelDir ?? defaultModelDirs());
+  const find = (p) => dirs.map((d) => path.join(d, p)).find((f) => fs.existsSync(f));
+  if (model === undefined) {
+    model = "paxa";
+    if (!find(`${MODELS.paxa.dir}/paxa.json`)) {
+      console.error(`asr-thai-js: Paxa model not found (looked in ${dirs.join(", ")}); using typhoon-mini. For the best accuracy get Paxa PoopeyASR-50M (${MODELS.paxa.mb} MB) and set ASR_THAI_MODEL_DIR or modelDir.`);
+      model = "typhoon-mini";
+    }
+  }
   threads ??= Math.min(8, os.availableParallelism?.() ?? os.cpus().length);
   let runtime = ort, backend = "custom", executionProviders = ["cpu"], sessionOptions = {};
   if (!runtime) {
@@ -29,10 +42,10 @@ export async function createThaiASR({ model = "typhoon-mini", modelDir = MODEL_D
     catch { runtime = await import("onnxruntime-web/wasm"); runtime.env.wasm.numThreads = 1; backend = "onnxruntime-web (wasm)"; executionProviders = ["wasm"]; }
   }
   const loadFile = async (p, kind) => {
-    const file = path.join(modelDir, p);
-    if (!fs.existsSync(file)) {
+    const file = find(p);
+    if (!file) {
       const m = MODELS[model];
-      throw new Error(`asr-thai-js: ${file} not found.${m && !m.bundled ? ` The "${model}" model (${m.mb} MB) is not shipped with the package: download it and pass modelDir.` : ""}`);
+      throw new Error(`asr-thai-js: ${p} not found in ${dirs.join(", ")}.${m && !m.bundled ? ` The "${model}" model (${m.mb} MB) is not shipped with the package: download it and pass modelDir.` : ""}`);
     }
     return kind === "text" ? fs.promises.readFile(file, "utf8") : new Uint8Array(await fs.promises.readFile(file));
   };

@@ -10,7 +10,7 @@ const clips = {
   "t0162.wav": "โดนตัดบัตรเครดิตไปแปดร้อยเก้าสิบตรวจสอบให้หน่อยว่าค่าอะไร",
 };
 const dir = new URL("./audio/", import.meta.url).pathname;
-const asr = await createThaiASR();
+const asr = await createThaiASR({ model: "typhoon-mini" });
 for (const [f, want] of Object.entries(clips)) {
   const pcm = await readAudioFile(dir + f), r = await asr.transcribe(pcm);
   assert.equal(r.text, want, f);

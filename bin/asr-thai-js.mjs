@@ -9,7 +9,7 @@ const HELP = `Usage: asr-thai-js <audio file or folder>... [options]
 Thai speech-to-text. WAV is built in; mp3, m4a, ogg, mp4... need ffmpeg installed.
 
 Options:
-  -m, --model <name>    typhoon-mini (default, shipped), typhoon-lite, paxa, paxa-int4
+  -m, --model <name>    paxa (default; falls back to typhoon-mini if not found), paxa-int4, typhoon-mini (shipped), typhoon-lite
       --model-dir <dir> folder that holds the model folders (needed for every model except typhoon-mini)
       --srt             write subtitles (.srt) instead of text
       --vtt             write subtitles (.vtt) instead of text
@@ -53,7 +53,7 @@ if (!files.length) { console.error("no audio files found"); process.exit(2); }
 const { createThaiASR, readAudioFile, toSrt, toVtt } = await import("../src/node.js");
 let asr;
 try {
-  asr = await createThaiASR({ model: o.model || "typhoon-mini", ...(o["model-dir"] && { modelDir: path.resolve(o["model-dir"]) }), ...(o.threads && { threads: +o.threads }) });
+  asr = await createThaiASR({ model: o.model, ...(o["model-dir"] && { modelDir: path.resolve(o["model-dir"]) }), ...(o.threads && { threads: +o.threads }) });
 } catch (e) { console.error(e.message); process.exit(1); }
 log(`model ${asr.model} · ${asr.backend}`);
 if (o.out) fs.mkdirSync(o.out, { recursive: true });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Default model is now `paxa` (Paxa PoopeyASR-50M int8). Model folders are searched in `$ASR_THAI_MODEL_DIR`, `~/.cache/asr-thai-js/models`, then the package's `models/`.
+  When Paxa is not found and no model is named, `typhoon-mini` (shipped) is used with a note on stderr (browser: `console.warn`).
+- README leads with Paxa.
+
 ## 0.1.0 — unreleased
 
 First version.
