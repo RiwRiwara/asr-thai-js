@@ -5,21 +5,74 @@
   "type": "module",
   "license": "Apache-2.0",
   "author": "Awirut",
-  "keywords": ["asr", "thai", "speech-to-text", "speech-recognition", "stt", "subtitles", "srt", "browser", "wasm", "onnxruntime-web", "typhoon", "cli", "nodejs"],
-  "bin": { "asr-thai-js": "bin/asr-thai-js.mjs" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RiwRiwara/asr-thai-js.git"
+  },
+  "homepage": "https://github.com/RiwRiwara/asr-thai-js#readme",
+  "bugs": {
+    "url": "https://github.com/RiwRiwara/asr-thai-js/issues"
+  },
+  "keywords": [
+    "asr",
+    "thai",
+    "speech-to-text",
+    "speech-recognition",
+    "stt",
+    "subtitles",
+    "srt",
+    "browser",
+    "wasm",
+    "onnxruntime-web",
+    "typhoon",
+    "cli",
+    "nodejs"
+  ],
+  "bin": {
+    "asr-thai-js": "bin/asr-thai-js.mjs"
+  },
   "exports": {
-    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
-    "./browser": { "types": "./src/browser.d.ts", "default": "./src/browser.js" },
-    "./node": { "types": "./src/node.d.ts", "default": "./src/node.js" },
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./browser": {
+      "types": "./src/browser.d.ts",
+      "default": "./src/browser.js"
+    },
+    "./node": {
+      "types": "./src/node.d.ts",
+      "default": "./src/node.js"
+    },
     "./models/*": "./models/*",
     "./package.json": "./package.json"
   },
   "types": "./src/index.d.ts",
-  "files": ["src", "bin", "models", "NOTICE", "CHANGELOG.md"],
+  "files": [
+    "src",
+    "bin",
+    "models",
+    "NOTICE",
+    "CHANGELOG.md"
+  ],
   "sideEffects": false,
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node test/node.mjs" },
-  "peerDependencies": { "onnxruntime-web": "^1.31.1", "onnxruntime-node": "^1.31.1" },
-  "peerDependenciesMeta": { "onnxruntime-node": { "optional": true } },
-  "devDependencies": { "onnxruntime-web": "^1.31.1", "onnxruntime-node": "^1.31.1" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node test/node.mjs"
+  },
+  "peerDependencies": {
+    "onnxruntime-web": "^1.31.1",
+    "onnxruntime-node": "^1.31.1"
+  },
+  "peerDependenciesMeta": {
+    "onnxruntime-node": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "onnxruntime-web": "^1.31.1",
+    "onnxruntime-node": "^1.31.1"
+  }
 }
