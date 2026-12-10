@@ -5,7 +5,7 @@
 
 [ภาษาไทย](#ภาษาไทย)
 
-> Unofficial: not affiliated with SCB 10X (Typhoon) or Paxa Labs. Status: 0.1.1, tested in Node; the browser entry is not yet tested in a browser.
+> Unofficial: not affiliated with SCB 10X (Typhoon) or Paxa Labs. Status: 0.1.2, tested in Node; the browser entry is not yet tested in a browser.
 
 ## Models
 
