@@ -53,7 +53,7 @@ if (!files.length) { console.error("no audio files found"); process.exit(2); }
 const { createThaiASR, readAudioFile, toSrt, toVtt } = await import("../src/node.js");
 let asr;
 try {
-  asr = await createThaiASR({ model: o.model, ...(o["model-dir"] && { modelDir: path.resolve(o["model-dir"]) }), ...(o.threads && { threads: +o.threads }) });
+  asr = await createThaiASR({ model: o.model, quiet: !!o.quiet, ...(o["model-dir"] && { modelDir: path.resolve(o["model-dir"]) }), ...(o.threads && { threads: +o.threads }) });
 } catch (e) { console.error(e.message); process.exit(1); }
 log(`model ${asr.model} · ${asr.backend}`);
 if (o.out) fs.mkdirSync(o.out, { recursive: true });

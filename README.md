@@ -20,10 +20,12 @@
 Typhoon (90.0 vs 88.6 with the same NLU), and it spells proper nouns better (e.g. "บิล" where Typhoon-mini wrote "บิน").
 Syllable times are 20 ms. `paxa-int4` is smaller but misses more proper nouns; test on your own audio before choosing.
 
-**Getting Paxa:** its weights are gated on Hugging Face (accept Paxa Labs' terms there), so they are **not** shipped here — see [NOTICE](NOTICE).
-Put the converted folder `paxa-poopeyasr-50m/` (`paxa.frames.onnx`, `paxa.read.onnx`, `paxa.json`) in `~/.cache/asr-thai-js/models/`,
-or anywhere and point `ASR_THAI_MODEL_DIR` (Node) / `modelBaseUrl` (browser) at its parent. Until it is found the default falls back to
-`typhoon-mini` with a note on stderr; asking for `model: "paxa"` by name throws instead.
+**Getting Paxa:** nothing to do. On first use the package downloads the three small files it needs (58 MB for int8) from
+[`Riwara26/paxa-poopeyasr-50m-onnx`](https://huggingface.co/Riwara26/paxa-poopeyasr-50m-onnx) to `~/.cache/asr-thai-js/models/`
+and reuses them afterwards. They are not inside the npm package. If you pass `modelDir`, set `ASR_THAI_OFFLINE=1`, or the download fails,
+nothing is downloaded: the default then falls back to `typhoon-mini` with a note on stderr, while asking for `model: "paxa"` by name throws.
+To use your own copy, point `ASR_THAI_MODEL_DIR` (or `modelDir`) at a folder that holds `paxa-poopeyasr-50m/`.
+The Paxa ONNX files are an unofficial conversion of the original under the same licence (CC BY-SA 4.0), see [NOTICE](NOTICE).
 
 ## Node and command line
 
@@ -55,12 +57,14 @@ Choose a model: `createThaiASR({ model: "paxa-int4", modelDir: "./models" })` wh
 npm install asr-thai-js onnxruntime-web
 ```
 
-Serve the model folders from your site (copy `node_modules/asr-thai-js/models/` and your `paxa-poopeyasr-50m/` to `public/models/`), then:
+Paxa is fetched from Hugging Face by default (it allows cross-origin requests; set `paxaBaseUrl` to host it yourself). To use Typhoon,
+serve the model folder from your site (copy `node_modules/asr-thai-js/models/` to `public/models/`) and pass `modelBaseUrl`:
 
 ```js
 import { createThaiASR, readAudioBlob } from "asr-thai-js/browser";
 
-const asr = await createThaiASR({ modelBaseUrl: "/models/" });      // Paxa int8; typhoon-mini if its files are not served
+const asr = await createThaiASR();                                   // Paxa int8 from Hugging Face, cached by the browser
+// const asr = await createThaiASR({ model: "typhoon-mini", modelBaseUrl: "/models/" });
 const { text } = await asr.transcribe(await readAudioBlob(file));   // file: any audio the browser can decode
 ```
 
@@ -99,7 +103,7 @@ npx asr-thai-js clip.wav                  # ได้ข้อความ
 npx asr-thai-js talk.wav --srt -o ./subs  # ได้ไฟล์ซับ
 ```
 
-- โมเดลเริ่มต้นคือ **Paxa PoopeyASR-50M (int8, 58 MB)** แม่นที่สุดในชุดทดสอบของเรา แต่น้ำหนักของ Paxa ถูกจำกัดการเข้าถึงบน Hugging Face จึงไม่แจกในแพ็กเกจ ต้องดาวน์โหลดเองแล้วใส่ใน `~/.cache/asr-thai-js/models/` หรือชี้ด้วย `ASR_THAI_MODEL_DIR` / `modelDir` / `modelBaseUrl`
+- โมเดลเริ่มต้นคือ **Paxa PoopeyASR-50M (int8, 58 MB)** แม่นที่สุดในชุดทดสอบของเรา และไม่ได้อยู่ในแพ็กเกจ ครั้งแรกที่ใช้จะดาวน์โหลดไฟล์ที่จำเป็นจาก Hugging Face (`Riwara26/paxa-poopeyasr-50m-onnx`) มาเก็บใน `~/.cache/asr-thai-js/models/` แล้วใช้ซ้ำ (ปิดการดาวน์โหลดด้วย `ASR_THAI_OFFLINE=1`)
 - ถ้ายังไม่มีไฟล์ Paxa ระบบจะใช้ Typhoon ASR Edge ขนาดเล็ก (21 MB ที่มากับแพ็กเกจ) แทน และแจ้งเตือนใน stderr
 - ไฟล์ WAV อ่านได้ทันที ไฟล์ mp3, m4a และอื่นๆ ต้องติดตั้ง ffmpeg
 - โมเดลเป็น CC BY-SA 4.0 ต้องให้เครดิตและแชร์ต่อภายใต้ไลเซนส์เดียวกัน (ดู NOTICE)

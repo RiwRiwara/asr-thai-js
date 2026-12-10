@@ -13,6 +13,16 @@ export const MODELS = {
   "paxa-int4": { kind: "paxa", dir: "paxa-poopeyasr-50m/int4", mb: 39, bundled: false },
 };
 
+/** Where the Paxa ONNX files are downloaded from when they are not found locally (override with ASR_THAI_MODEL_URL in Node, `paxaBaseUrl` in the browser). */
+export const PAXA_URL = "https://huggingface.co/Riwara26/paxa-poopeyasr-50m-onnx/resolve/main/";
+export const PAXA_FILES = ["paxa.frames.onnx", "paxa.read.onnx", "paxa.json"];
+
+/** "paxa-poopeyasr-50m/x" -> "x", "paxa-poopeyasr-50m/int4/x" -> "int4/x" (path inside the remote repo); null for other models. */
+export function paxaRemotePath(p) {
+  const pre = "paxa-poopeyasr-50m/";
+  return p.startsWith(pre) ? p.slice(pre.length) : null;
+}
+
 /** Load a recogniser by name. */
 export async function loadModel(name, { ort, loadFile, executionProviders = ["wasm"], sessionOptions = {} }) {
   const m = MODELS[name];
