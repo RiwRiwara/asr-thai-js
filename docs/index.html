@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>asr-thai-js demo: Thai speech-to-text in your browser</title>
+<meta name="description" content="Record or drop in Thai audio and get text and subtitles. Runs on your device with ONNX Runtime Web; the audio is never uploaded.">
+<script type="importmap">
+{ "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs" } }
+</script>
+<style>
+  :root { --bg:#f3f0e7; --surface:#fbf9f2; --ink:#1a1a1a; --muted:#6b675a; --line:#d9d4c4; --accent:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.65 Georgia,"Noto Serif Thai",serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 20px 64px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:28px; }
+  header b { font-size: 1.25rem; }
+  header a, footer a { color: var(--muted); }
+  h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); line-height:1.2; margin:0 0 8px; font-weight:600; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px; box-shadow:0 1px 0 rgba(0,0,0,.03); }
+  .models { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:560px){ .models { grid-template-columns:1fr; } }
+  .models label { display:block; border:1px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; background:var(--bg); }
+  .models input { margin-right:8px; accent-color:var(--ink); }
+  .models label:has(input:checked) { border-color:var(--ink); background:#fff; box-shadow:0 0 0 1px var(--ink); }
+  .models small { display:block; color:var(--muted); font-size:.82rem; line-height:1.4; margin-left:24px; }
+  .tag { font:600 .68rem "Courier New",monospace; background:var(--ink); color:var(--surface); padding:1px 7px; border-radius:99px; margin-left:6px; vertical-align:middle; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px; }
+  button, .btn { text-decoration:none; display:inline-block; font:inherit; font-size:.95rem; border:1px solid var(--ink); background:var(--ink); color:var(--surface); border-radius:99px; padding:8px 18px; cursor:pointer; }
+  button.ghost, .btn.ghost { background:transparent; color:var(--ink); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.rec.on { background:var(--accent); border-color:var(--accent); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity:.7; } }
+  @media (prefers-reduced-motion: reduce){ button.rec.on { animation:none; } }
+  input[type=file] { display:none; }
+  .status { font:.85rem "Courier New",monospace; color:var(--muted); margin-top:12px; min-height:1.4em; }
+  .bar { height:4px; background:var(--line); border-radius:2px; margin-top:8px; overflow:hidden; visibility:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--ink); transition:width .15s; }
+  #text { font-size:1.3rem; line-height:1.7; min-height:3.4em; margin:0; white-space:pre-wrap; }
+  #text:empty::before { content: attr(data-empty); color:var(--muted); font-size:1rem; }
+  pre { margin:0; font:.82rem/1.5 "Courier New",monospace; white-space:pre-wrap; max-height:220px; overflow:auto; }
+  audio { width:100%; margin-top:12px; }
+  details summary { cursor:pointer; color:var(--muted); font-size:.92rem; }
+  pre.code { background:var(--ink); color:var(--surface); padding:14px; border-radius:8px; overflow:auto; max-height:none; }
+  footer { margin-top:36px; color:var(--muted); font-size:.88rem; border-top:1px solid var(--line); padding-top:14px; }
+  h2 { font-size:1.05rem; margin:0 0 8px; }
+</style>
+</head>
+<body>
+<main>
+  <header><b>asr-thai-js</b>
+    <span><a href="https://github.com/RiwRiwara/asr-thai-js">GitHub</a> · <a href="https://www.npmjs.com/package/asr-thai-js">npm</a> · <a href="https://huggingface.co/Riwara26/paxa-poopeyasr-50m-onnx">model</a></span></header>
+
+  <h1>ถอดเสียงไทยเป็นข้อความ ในเบราว์เซอร์ของคุณ<br><span style="color:var(--muted);font-size:.6em;font-weight:400">Thai speech-to-text that runs on your device</span></h1>
+  <p class="lead">อัดเสียงหรือเลือกไฟล์ แล้วได้ข้อความและซับ (SRT/VTT) เสียงไม่ถูกอัปโหลดไปไหน โมเดลโหลดครั้งแรกแล้วเก็บไว้ในเครื่อง<br>
+  Record or pick an audio file and get text and subtitles. Nothing is uploaded; the model is downloaded once and cached.</p>
+
+  <section class="card">
+    <h2>1. Model</h2>
+    <div class="models">
+      <label><input type="radio" name="model" value="paxa" checked><b>Paxa PoopeyASR-50M</b><span class="tag">default</span>
+        <small>int8 · 58 MB · most accurate here · from Hugging Face</small></label>
+      <label><input type="radio" name="model" value="typhoon-mini"><b>Typhoon ASR Edge</b>
+        <small>int4 · 21 MB · smaller and faster to load</small></label>
+    </div>
+    <div class="status" id="loadstat">Model loads when you press record or choose a file.</div>
+    <div class="bar" id="bar"><i></i></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Audio</h2>
+    <div class="row">
+      <button class="rec" id="rec">● Record</button>
+      <label class="btn ghost" for="file">Choose audio file</label>
+      <input type="file" id="file" accept="audio/*,video/*">
+      <button class="ghost" id="sample" title="Plays a short synthetic Thai clip">Try a sample</button>
+    </div>
+    <audio id="player" controls hidden></audio>
+    <div class="status" id="stat"></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Result</h2>
+    <p id="text" data-empty="The text appears here · ข้อความจะขึ้นที่นี่"></p>
+    <div class="row">
+      <button class="ghost" id="copy" disabled>Copy</button>
+      <a class="btn ghost" id="dlsrt" download="subtitles.srt" hidden>Download .srt</a>
+      <a class="btn ghost" id="dlvtt" download="subtitles.vtt" hidden>Download .vtt</a>
+    </div>
+    <details style="margin-top:14px"><summary>Subtitle preview (SRT)</summary><pre id="srt"></pre></details>
+  </section>
+
+  <section class="card">
+    <h2>Use it in your own page</h2>
+<pre class="code">npm i asr-thai-js onnxruntime-web
+
+import { createThaiASR, readAudioBlob } from "asr-thai-js/browser";
+const asr = await createThaiASR();                 // Paxa int8, downloaded once
+const { text } = await asr.transcribe(await readAudioBlob(file));</pre>
+  </section>
+
+  <footer>Models: Paxa PoopeyASR by Paxa Labs and Typhoon ASR Edge by SCB 10X, both CC BY-SA 4.0 (converted to ONNX; see the model card). Code: Apache-2.0.
+  Accuracy is lower on noisy or very long audio. Keep clips under a minute.</footer>
+</main>
+
+<script type="module">
+import { createThaiASR, readAudioBlob, toSrt, toVtt } from "https://cdn.jsdelivr.net/npm/asr-thai-js@0.1.2/src/browser.js";
+
+const $ = (id) => document.getElementById(id);
+const TYPHOON_BASE = "https://cdn.jsdelivr.net/npm/asr-thai-js@0.1.2/models/";
+let asr = null, asrName = null, loading = null, recorder = null, urlToFree = null;
+
+const model = () => document.querySelector("input[name=model]:checked").value;
+const say = (s) => ($("stat").textContent = s);
+
+function progress(loaded, total, file) {
+  $("bar").style.visibility = "visible";
+  $("bar").firstElementChild.style.width = total ? (100 * loaded / total) + "%" : "30%";
+  $("loadstat").textContent = `Downloading ${file.split("/").pop()} · ${(loaded / 1e6).toFixed(1)}${total ? " / " + (total / 1e6).toFixed(1) : ""} MB`;
+}
+
+async function ensure() {
+  const want = model();
+  if (asr && asrName === want) return asr;
+  if (loading) await loading;
+  if (asr && asrName === want) return asr;
+  const t = performance.now();
+  $("loadstat").textContent = "Loading model…";
+  loading = createThaiASR({ model: want, ...(want === "typhoon-mini" && { modelBaseUrl: TYPHOON_BASE }), onProgress: progress });
+  try { asr = await loading; asrName = want; }
+  finally { loading = null; $("bar").style.visibility = "hidden"; }
+  $("loadstat").textContent = `Model ready: ${want} (${((performance.now() - t) / 1000).toFixed(1)} s, cached for next time)`;
+  return asr;
+}
+
+async function run(blob) {
+  try {
+    $("text").textContent = ""; $("copy").disabled = true; $("dlsrt").hidden = $("dlvtt").hidden = true; $("srt").textContent = "";
+    say("Preparing…");
+    const a = await ensure();
+    const pcm = await readAudioBlob(blob);
+    if (pcm.length < 1600) { say("That clip is too short."); return; }
+    say("Transcribing…");
+    await new Promise((r) => setTimeout(r, 30));   // let the status paint before the CPU work
+    const t = performance.now();
+    const res = await a.transcribe(pcm);
+    const sec = (performance.now() - t) / 1000, dur = pcm.length / 16000;
+    $("text").textContent = res.text || "(no speech found)";
+    say(`Transcribed ${dur.toFixed(1)} s of audio in ${sec.toFixed(2)} s on your device.`);
+    $("copy").disabled = !res.text;
+    const srt = toSrt(res), vtt = toVtt(res);
+    $("srt").textContent = srt;
+    const link = (el, txt, type) => { el.href = "data:" + type + ";charset=utf-8," + encodeURIComponent(txt); el.hidden = !txt; };
+    link($("dlsrt"), srt, "text/plain"); link($("dlvtt"), vtt, "text/vtt");
+  } catch (e) { say("Error: " + (e.message || e)); }
+}
+
+function show(blob) {
+  if (urlToFree) URL.revokeObjectURL(urlToFree);
+  urlToFree = URL.createObjectURL(blob);
+  $("player").src = urlToFree; $("player").hidden = false;
+}
+
+$("file").onchange = (e) => { const f = e.target.files[0]; if (f) { show(f); run(f); } e.target.value = ""; };
+
+$("rec").onclick = async () => {
+  if (recorder) { recorder.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const chunks = [], mr = new MediaRecorder(stream);
+    recorder = mr; ensure().catch(() => {});       // start loading while the user talks
+    mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    mr.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop()); clearInterval(tick); recorder = null;
+      $("rec").classList.remove("on"); $("rec").textContent = "● Record";
+      const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" }); show(blob); run(blob);
+    };
+    const t0 = Date.now();
+    const tick = setInterval(() => {
+      const s = (Date.now() - t0) / 1000; say(`Recording… ${s.toFixed(0)} s (press again to stop)`);
+      if (s >= 60 && mr.state === "recording") mr.stop();
+    }, 250);
+    mr.start(); $("rec").classList.add("on"); $("rec").textContent = "■ Stop";
+  } catch (e) { say("Microphone not available: " + (e.message || e)); }
+};
+
+$("sample").onclick = async () => {
+  try {
+    const r = await fetch("sample.wav");
+    if (!r.ok) throw new Error("sample not found");
+    const b = await r.blob(); show(b); run(b);
+  } catch (e) { say("No bundled sample; record or choose a file instead."); }
+};
+
+document.querySelectorAll("input[name=model]").forEach((i) => (i.onchange = () => { asr = null; $("loadstat").textContent = "Model loads when you press record or choose a file."; }));
+</script>
+</body>
+</html>
